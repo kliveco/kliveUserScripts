@@ -29,4 +29,24 @@ Scripts I run on my Unraid server through the [User Scripts](https://forums.unra
 | [`dockerstart.sh`](dockerstart.sh) | your choice | Starts each listed container if it isn't running. | No |
 | [`dockerstop.sh`](dockerstop.sh) | your choice | Stops each listed container if it's running. | No |
 
+## Why I made each one
+
+**realtek-aspm** (Dec 2026): I was trying to get my server's idle power down. The onboard Realtek NIC's in-kernel driver leaves ASPM off, which held the whole system in a shallow power state. Turning on L1 by hand dropped idle from about 19 W to 16.5 W. The out-of-tree driver that might have done better broke networking, so this script reapplies the tweak at every array start.
+
+**usb-sleep** (Dec 2026): Same power-saving push. Unraid stops the USB controller and the boot stick from ever suspending, and powertop doesn't spot it, so the USB controller never slept. I tested the fix for two days with no errors before making it permanent with this script.
+
+**twitchdrop-startup** (Dec 2026): twitch-drops-miner would creep up to 100% of a CPU core after about 15 hours of uptime, with nothing in its logs. That wasted power and kept the CPU awake. A restart twice a day (05:30 after Plex maintenance and 17:30 before the evening) keeps it in check.
+
+**arr-manual-import** (Dec 2026): Sometimes I grab a file myself and want Radarr/Sonarr to import it without clicking through Manual Import. Scanning the drop folder itself fails because the app reads the folder name as the release name, so this script points the import at each item separately, waits for it to finish and logs the result.
+
+**seedbox-pull** (Dec 2026): Some downloads finish on my seedbox, not at home. This pulls finished torrents down with rclone so the arrs can import them, without breaking seeding (the seedbox keeps its own copy until its seeding goals are met). It went through several versions to handle folders that were only partly pulled, permissions for the arrs, and cleaning up afterwards.
+
+**consolidate-media** (Dec 2026): After switching the library to x265, my media pools were unevenly filled and new downloads all landed on one drive. This rebalances them: movies packed onto two pools, Radarr collections kept on one pool, Anime on a third, and TV plus new downloads on the big drive. It only moves files between pools, so the /mnt/user/Media path stays the same and Plex and the arrs don't notice.
+
+**twitch-drops-miner-watchdog** (Dec 2026): The twice-a-day restart doesn't catch the miner going unhealthy or crashing in between. This checks every 15 min, restarts it only when something's actually wrong, leaves it alone if I stopped it on purpose, and stops trying after 3 failed restarts so it can't loop.
+
+**heartbeats** (2025): My Uptime Kuma runs off-site, so it can't see inside my home network. This script pushes a heartbeat for each important container from the inside. If the server or the internet goes down, the pushes stop and Kuma alerts me.
+
+**dockerstart / dockerstop** (2025): Simple scheduled start/stop of containers I don't need running all the time.
+
 See [CHANGELOG.md](CHANGELOG.md) for what changed and when.
