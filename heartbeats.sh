@@ -1,14 +1,20 @@
 #!/bin/bash
+# Heartbeats v1.1 (User Script on obsidian, custom schedule)
+# Sends Uptime Kuma push heartbeats: UP if the container runs and its port answers, DOWN otherwise.
+# Push URL and tokens come from the .env file (see .env.example), never from this file.
 
-# Using (External) Uptime Kuma Service with PUSH links to show heartbeat from home server 
-# Format: "DOCKER_CONTAINER_NAME|HEARTBEAT_URL|PORT"
-# Changed links/ports for obvious reasons 
+ENV_FILE="${ENV_FILE:-/boot/config/plugins/user.scripts/kliveUserScripts.env}"
+[ -f "$ENV_FILE" ] && . "$ENV_FILE"
+: "${KUMA_URL:?KUMA_URL not set, add it to $ENV_FILE}"
+
+# Format: "DOCKER_CONTAINER_NAME|PUSH_TOKEN|PORT"
 SERVICES=(
-    "cloudflared-tunnel|https://github.com/kliveco/push/API?status=up|1234"
-    "homebridge|https://github.com/kliveco/push/API?status=up|1234"
+    "homebridge|${KUMA_TOKEN_HOMEBRIDGE}|8581"
+    "rdt-client|${KUMA_TOKEN_RDTCLIENT}|6500"
+    "syncthing|${KUMA_TOKEN_SYNCTHING}|8384"
 )
 
-# Function to check port - ASSUME LOCAL SERVICE (localhost)
+# Function to ping a port and confirm it's responsive
 check_port() {
     local host="localhost"
     local port=$1
@@ -17,11 +23,13 @@ check_port() {
     return $?
 }
 
-# Check each service, utilising docker ps command
+# Iterate through services and handle Docker/container/port logic
 for SERVICE in "${SERVICES[@]}"; do
     CONTAINER_NAME=$(echo "$SERVICE" | cut -d'|' -f1)
-    HEARTBEAT_URL_UP=$(echo "$SERVICE" | cut -d'|' -f2)
+    TOKEN=$(echo "$SERVICE" | cut -d'|' -f2)
     PORT=$(echo "$SERVICE" | cut -d'|' -f3)
+    if [ -z "$TOKEN" ]; then echo "[SKIP] No push token set for $CONTAINER_NAME"; continue; fi
+    HEARTBEAT_URL_UP="${KUMA_URL%/}/api/push/${TOKEN}?status=up&msg=OK&ping="
     HEARTBEAT_URL_DOWN="${HEARTBEAT_URL_UP/status=up/status=down}"
 
     echo "----------------------------"
