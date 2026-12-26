@@ -3,7 +3,11 @@
 Newest first. Dates are when each script was first made or changed on my Unraid server (obsidian),
 taken from my homelab notes and the script files' dates on the server, not when they reached GitHub.
 
+## 26 Dec 2026
+- **Repo sync**: added `rdt-fallback.sh` with its Radarr/Sonarr keys and URLs moved to the env file.
+
 ## 19 Dec 2026
+- **rdt-fallback.sh v1.0 → v1.1**: new (evening). Moves rdtclient grabs Real-Debrid hasn't cached after 15 min to the seedbox's qBittorrent. v1.1 marks the rdtclient grab failed and clears its blocklist entry so the 12h recent-grab check doesn't reject the push, and briefly monitors unmonitored films for the push.
 - **Repo sync**: secrets moved out of the scripts into an untracked env file. Added `.env.example`, `.gitignore`, and a README table of what each script does.
   - `arr-manual-import.sh`: Radarr/Sonarr keys and URLs now read from the env file (URLs default to localhost).
   - `seedbox-pull.sh`: seedbox rclone source now read from `SEEDBOX_SRC`.

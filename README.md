@@ -19,6 +19,7 @@ Scripts I run on my Unraid server through the [User Scripts](https://forums.unra
 | Script | Schedule | What it does | Needs .env |
 |---|---|---|---|
 | [`arr-manual-import.sh`](arr-manual-import.sh) | `*/15 * * * *` | Imports anything dropped in `rdtdownloads/manual/movies` or `/tv` into Radarr/Sonarr (Move mode). Skips items still copying, waits for each import and logs what went in. | Radarr/Sonarr API keys + URLs |
+| [`rdt-fallback.sh`](rdt-fallback.sh) | `*/5 * * * *` | If Real-Debrid still hasn't cached an rdtclient grab after 15 min, removes it from rdtclient and pushes the same release to the seedbox's qBittorrent through Radarr/Sonarr, so the arrs keep tracking it. `DRY_RUN=1` only prints. | Radarr/Sonarr API keys + URLs |
 | [`seedbox-pull.sh`](seedbox-pull.sh) | `*/2 * * * *` | rclone-moves finished seedbox torrents (radarr/sonarr categories) into `rdtdownloads/sync`, holds back partly pulled folders, fixes permissions for the arrs and cleans up copies after 7 days. | Seedbox rclone path |
 | [`heartbeats.sh`](heartbeats.sh) | your choice, e.g. every 5 min | Sends Uptime Kuma push heartbeats per container: UP if the container runs and its port answers, DOWN otherwise. | Uptime Kuma URL + push tokens |
 | [`consolidate-media.sh`](consolidate-media.sh) | manual | Rebalances the Media share across ZFS pools (`media_a`–`media_d`): fills a/b with movies to 85%, keeps Radarr collections together, Anime on c, TV/K-Dramas/new downloads on d (≤75%). Dry run by default; `--refresh` refreshes Radarr first, `--run` moves files. | No (reads Radarr's key from its config.xml) |
@@ -38,6 +39,8 @@ Scripts I run on my Unraid server through the [User Scripts](https://forums.unra
 **twitchdrop-startup** (Dec 2026): twitch-drops-miner would creep up to 100% of a CPU core after about 15 hours of uptime, with nothing in its logs. That wasted power and kept the CPU awake. A restart twice a day (05:30 after Plex maintenance and 17:30 before the evening) keeps it in check.
 
 **arr-manual-import** (Dec 2026): Sometimes I grab a file myself and want Radarr/Sonarr to import it without clicking through Manual Import. Scanning the drop folder itself fails because the app reads the folder name as the release name, so this script points the import at each item separately, waits for it to finish and logs the result.
+
+**rdt-fallback** (Dec 2026): Real-Debrid is instant for torrents it already has cached, but for anything it doesn't, rdtclient just sits there while Real-Debrid downloads it slowly. This spots grabs stuck under 50% after 15 min and hands them to the seedbox instead, which seeds and downloads them properly, with Radarr/Sonarr still tracking the import.
 
 **seedbox-pull** (Dec 2026): Some downloads finish on my seedbox, not at home. This pulls finished torrents down with rclone so the arrs can import them, without breaking seeding (the seedbox keeps its own copy until its seeding goals are met). It went through several versions to handle folders that were only partly pulled, permissions for the arrs, and cleaning up afterwards.
 
